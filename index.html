@@ -1,0 +1,187 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PAINEL LORD CCS</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090909;color:white;font-family:Arial,sans-serif}
+:root{--red:#e32636;--panel:#171717}
+button{cursor:pointer;border:0}
+.login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.login-box{background:var(--panel);padding:30px;border:1px solid #333;border-radius:18px;width:100%;max-width:390px;text-align:center}
+.logo{font-size:32px;font-weight:900;color:var(--red);letter-spacing:2px}
+input,select{width:100%;padding:14px;margin:9px 0;background:#090909;border:1px solid #393939;border-radius:9px;color:white;font-size:15px}
+.primary{background:var(--red);color:white;padding:14px;border-radius:9px;width:100%;font-weight:bold;font-size:15px;margin-top:10px}
+.primary:hover{background:#b91626}
+small{color:#999}
+header{padding:20px;background:#111;border-bottom:1px solid #333;display:flex;justify-content:space-between;align-items:center}
+header strong{color:var(--red);font-size:20px}
+.container{max-width:1000px;margin:auto;padding:22px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:13px;margin:20px 0}
+.card,.section{background:var(--panel);padding:20px;border:1px solid #303030;border-radius:13px}
+.card small{display:block;margin-bottom:12px}
+.card b{font-size:24px}
+h2{font-size:19px;margin-top:0}
+.section{margin-bottom:18px}
+label{font-size:13px;color:#bbb}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:12px 7px;border-bottom:1px solid #333}
+th{color:#aaa}
+.status{color:#35d58b}
+.empty{text-align:center;color:#888;padding:20px}
+.logout{background:#333;color:white;padding:10px 14px;border-radius:8px}
+.note{color:#999;font-size:12px;line-height:1.6}
+@media(max-width:500px){header{padding:15px}.container{padding:14px}th,td{padding:9px 4px;font-size:11px}}
+</style>
+</head>
+<body>
+
+<div id="login" class="login">
+ <div class="login-box">
+  <div class="logo">LORD CCS</div>
+  <p>Painel administrativo</p>
+  <input id="password" type="password" placeholder="Senha de demonstração">
+  <button class="primary" onclick="entrar()">ENTRAR NO PAINEL</button>
+  <p class="note">Demonstração: senha inicial <b>LORD123</b></p>
+ </div>
+</div>
+
+<div id="app" style="display:none">
+<header>
+ <strong>👑 LORD CCS</strong>
+ <button class="logout" onclick="sair()">SAIR</button>
+</header>
+
+<div class="container">
+ <h2>Dashboard</h2>
+ <p style="color:#999">Gerenciamento de pagamentos demonstrativos.</p>
+
+ <div class="cards">
+  <div class="card"><small>Total simulado</small><b id="total">R$ 0,00</b></div>
+  <div class="card"><small>Transações</small><b id="count">0</b></div>
+  <div class="card"><small>Aprovadas</small><b id="approved">0</b></div>
+ </div>
+
+ <div class="section">
+  <h2>➕ Novo pagamento</h2>
+  <label>Nome do cliente</label>
+  <input id="client" placeholder="Nome completo">
+  <label>Valor (R$)</label>
+  <input id="amount" type="number" min="0.01" step="0.01" placeholder="Ex: 150.00">
+  <label>Forma de pagamento</label>
+  <select id="method">
+   <option value="PIX">PIX (simulação)</option>
+   <option value="Cartão">Cartão (simulação)</option>
+   <option value="Dinheiro">Dinheiro (simulação)</option>
+  </select>
+  <button class="primary" onclick="registrar()">REGISTRAR PAGAMENTO</button>
+  <p class="note">Nenhuma cobrança será realizada. Os registros são apenas demonstrativos.</p>
+ </div>
+
+ <div class="section">
+  <h2>📋 Histórico de pagamentos</h2>
+  <div style="overflow-x:auto">
+   <table>
+    <thead>
+     <tr>
+      <th>Cliente</th>
+      <th>Valor</th>
+      <th>Forma</th>
+      <th>Status</th>
+     </tr>
+    </thead>
+    <tbody id="history"></tbody>
+   </table>
+  </div>
+  <p id="empty" class="empty">Nenhuma transação registrada.</p>
+  <button class="primary" onclick="limpar()">LIMPAR HISTÓRICO</button>
+ </div>
+
+ <p class="note" style="text-align:center">
+  PAINEL LORD CCS © 2026 — Sistema demonstrativo.
+ </p>
+</div>
+</div>
+
+<script>
+let pagamentos=[];
+
+function entrar(){
+ if(document.getElementById('password').value==='LORD123'){
+  document.getElementById('login').style.display='none';
+  document.getElementById('app').style.display='block';
+  atualizar();
+ }else{
+  alert('Senha incorreta!');
+ }
+}
+
+function sair(){
+ document.getElementById('app').style.display='none';
+ document.getElementById('login').style.display='flex';
+ document.getElementById('password').value='';
+}
+
+function dinheiro(v){
+ return v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+}
+
+function registrar(){
+ let nome=document.getElementById('client').value.trim();
+ let valor=Number(document.getElementById('amount').value);
+ let forma=document.getElementById('method').value;
+
+ if(!nome || !Number.isFinite(valor) || valor<=0){
+  alert('Preencha o nome e um valor válido!');
+  return;
+ }
+
+ pagamentos.unshift({
+  nome:nome,
+  valor:valor,
+  forma:forma,
+  status:'Simulado'
+ });
+
+ document.getElementById('client').value='';
+ document.getElementById('amount').value='';
+ atualizar();
+ alert('Registro demonstrativo criado!');
+}
+
+function atualizar(){
+ let total=pagamentos.reduce((s,p)=>s+p.valor,0);
+ document.getElementById('total').textContent=dinheiro(total);
+ document.getElementById('count').textContent=pagamentos.length;
+ document.getElementById('approved').textContent=0;
+
+ let tbody=document.getElementById('history');
+ tbody.innerHTML='';
+
+ document.getElementById('empty').style.display=
+  pagamentos.length?'none':'block';
+
+ pagamentos.forEach(p=>{
+  let tr=document.createElement('tr');
+  [p.nome,dinheiro(p.valor),p.forma,p.status].forEach((v,i)=>{
+   let td=document.createElement('td');
+   td.textContent=v;
+   if(i===3)td.style.color='#e6ad45';
+   tr.appendChild(td);
+  });
+  tbody.appendChild(tr);
+ });
+}
+
+function limpar(){
+ if(confirm('Deseja apagar todo o histórico desta sessão?')){
+  pagamentos=[];
+  atualizar();
+ }
+}
+</script>
+</body>
+</html>
